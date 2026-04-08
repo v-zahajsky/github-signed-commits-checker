@@ -1,0 +1,12 @@
+{
+    "actorSpecification": 1,
+    "name": "github-signed-commits-checker",
+    "title": "GitHub Commit Signing Checker",
+    "version": "1.0",
+    "buildTag": "latest",
+    "dockerfile": "../Dockerfile",
+    "input": "./input_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    }
+}

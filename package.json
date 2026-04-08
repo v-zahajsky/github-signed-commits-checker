@@ -1,0 +1,23 @@
+{
+    "name": "github-sign-commits",
+    "version": "1.0.0",
+    "description": "Apify actor that checks GPG signing status of last PR commits for GitHub organization members",
+    "main": "dist/main.js",
+    "scripts": {
+        "start": "node dist/main.js",
+        "build": "tsc",
+        "dev": "npx ts-node src/main.ts"
+    },
+    "dependencies": {
+        "apify": "^3.2.0",
+        "@octokit/rest": "^21.0.0",
+        "@octokit/plugin-throttling": "^9.0.0"
+    },
+    "devDependencies": {
+        "@apify/tsconfig": "^0.1.0",
+        "typescript": "^5.5.0",
+        "@types/node": "^22.0.0"
+    },
+    "author": "",
+    "license": "ISC"
+}

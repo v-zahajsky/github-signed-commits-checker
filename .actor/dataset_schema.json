@@ -1,0 +1,36 @@
+{
+    "actorSpecification": 1,
+    "fields": {},
+    "views": {
+        "overview": {
+            "title": "Commit Signing Status",
+            "transformation": {
+                "fields": [
+                    "username",
+                    "organization",
+                    "team",
+                    "lastPrTitle",
+                    "isSigned",
+                    "verificationStatus",
+                    "commitDate",
+                    "lastPrUrl",
+                    "lastCommitUrl"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "username": { "label": "Username", "format": "text" },
+                    "organization": { "label": "Organization", "format": "text" },
+                    "team": { "label": "Team", "format": "text" },
+                    "lastPrTitle": { "label": "Last PR", "format": "text" },
+                    "isSigned": { "label": "Signed?", "format": "boolean" },
+                    "verificationStatus": { "label": "Status", "format": "text" },
+                    "commitDate": { "label": "Commit Date", "format": "date" },
+                    "lastPrUrl": { "label": "PR Link", "format": "link" },
+                    "lastCommitUrl": { "label": "Commit Link", "format": "link" }
+                }
+            }
+        }
+    }
+}

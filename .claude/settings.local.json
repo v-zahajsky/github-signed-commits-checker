@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.apify.com)",
+      "WebFetch(domain:docs.github.com)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "Bash(/c/Programy/nodejs/npx.cmd tsc:*)"
+    ]
+  }
+}
