@@ -38,19 +38,29 @@ export async function fetchOrgMembers(octokit: Octokit, org: string): Promise<st
     }
 }
 
+export interface TeamMember {
+    login: string;
+    leafTeam: string;
+}
+
 export async function fetchTeamMembers(
     octokit: Octokit,
     org: string,
     teamSlug: string,
     recursive: boolean,
-): Promise<string[]> {
+): Promise<TeamMember[]> {
     try {
-        const members = await octokit.paginate(octokit.rest.teams.listMembersInOrg, {
+        const directMembers = await octokit.paginate(octokit.rest.teams.listMembersInOrg, {
             org,
             team_slug: teamSlug,
             per_page: 100,
         });
-        const logins = members.map((m: any) => m.login);
+
+        // Map login → deepest team they belong to
+        const memberMap = new Map<string, string>();
+        for (const m of directMembers) {
+            memberMap.set((m as any).login, teamSlug);
+        }
 
         if (recursive) {
             const childTeams = await octokit.paginate(octokit.rest.teams.listChildInOrg, {
@@ -60,13 +70,14 @@ export async function fetchTeamMembers(
             });
             for (const child of childTeams) {
                 const childMembers = await fetchTeamMembers(octokit, org, child.slug, true);
-                for (const login of childMembers) {
-                    if (!logins.includes(login)) logins.push(login);
+                for (const cm of childMembers) {
+                    // Child team is always deeper, so overwrite
+                    memberMap.set(cm.login, cm.leafTeam);
                 }
             }
         }
 
-        return logins;
+        return [...memberMap.entries()].map(([login, leafTeam]) => ({ login, leafTeam }));
     } catch (error: any) {
         if (error.status === 404 || error.status === 403) {
             log.warning(`Cannot access team "${org}/${teamSlug}" (${error.status}). Skipping.`);
@@ -171,7 +182,7 @@ export async function processUser(
             return {
                 username,
                 organization: orgs.join(', '),
-                team: null,
+                team: null, leafTeam: null,
                 lastPrTitle: null,
                 lastPrUrl: null,
                 lastCommitSha: null,
@@ -190,7 +201,7 @@ export async function processUser(
             return {
                 username,
                 organization: pr.owner,
-                team: null,
+                team: null, leafTeam: null,
                 lastPrTitle: pr.title,
                 lastPrUrl: pr.prUrl,
                 lastCommitSha: null,
@@ -206,7 +217,7 @@ export async function processUser(
         return {
             username,
             organization: pr.owner,
-            team: null,
+            team: null, leafTeam: null,
             lastPrTitle: pr.title,
             lastPrUrl: pr.prUrl,
             lastCommitSha: commit.sha,
@@ -221,7 +232,7 @@ export async function processUser(
         return {
             username,
             organization: orgs.join(', '),
-            team: null,
+            team: null, leafTeam: null,
             lastPrTitle: null,
             lastPrUrl: null,
             lastCommitSha: null,

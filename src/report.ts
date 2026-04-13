@@ -25,8 +25,15 @@ export function generateHtmlReport(results: CommitSigningResult[]): string {
     }
     const teamsList = [...teamSet].sort();
 
+    const leafTeamSet = new Set<string>();
+    for (const r of results) {
+        if (r.leafTeam) leafTeamSet.add(r.leafTeam);
+    }
+    const leafTeamsList = [...leafTeamSet].sort();
+
     const orgOptions = orgs.map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('\n');
     const teamOptions = teamsList.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('\n');
+    const leafTeamOptions = leafTeamsList.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('\n');
 
     const rows = results
         .map((r) => {
@@ -49,10 +56,13 @@ export function generateHtmlReport(results: CommitSigningResult[]): string {
 
             const signedSort = r.isSigned === true ? '1' : r.isSigned === false ? '2' : '3';
 
-            return `<tr data-org="${escapeHtml(r.organization)}" data-signed="${signedAttr}" data-username="${escapeHtml(r.username.toLowerCase())}" data-teams="${teamsAttr}">
+            const leafTeamAttr = r.leafTeam ? escapeHtml(r.leafTeam.toLowerCase()) : '';
+
+            return `<tr data-org="${escapeHtml(r.organization)}" data-signed="${signedAttr}" data-username="${escapeHtml(r.username.toLowerCase())}" data-teams="${teamsAttr}" data-leafteam="${leafTeamAttr}">
     <td data-sort="${escapeHtml(r.username.toLowerCase())}"><a href="https://github.com/${escapeHtml(r.username)}" target="_blank">${escapeHtml(r.username)}</a></td>
     <td data-sort="${escapeHtml(r.organization)}">${escapeHtml(r.organization)}</td>
     <td data-sort="${escapeHtml((r.team || '').toLowerCase())}">${escapeHtml(r.team || '—')}</td>
+    <td data-sort="${escapeHtml((r.leafTeam || '').toLowerCase())}">${escapeHtml(r.leafTeam || '—')}</td>
     <td data-sort="${escapeHtml((r.lastPrTitle || '').toLowerCase())}">${prLink}</td>
     <td data-sort="${r.lastCommitSha || ''}">${commitLink}</td>
     <td data-sort="${r.commitDate || ''}">${formatDate(r.commitDate)}</td>
@@ -86,7 +96,7 @@ h1 { font-size: 24px; margin-bottom: 8px; }
 
 .filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
 .filters label { font-size: 13px; font-weight: 600; color: #57606a; }
-.filters select, .filters input { padding: 6px 12px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; background: #fff; }
+.filters select, .filters input { padding: 6px 12px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; background: #fff; min-width: 250px; }
 .filters input { width: 220px; }
 .filter-count { font-size: 13px; color: #57606a; margin-left: auto; }
 .sort-help { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #d0d7de; color: #57606a; font-size: 11px; font-weight: 700; cursor: help; margin-left: 8px; position: relative; }
@@ -101,7 +111,8 @@ th:hover { color: #24292f; }
 th .sort-arrow { font-size: 10px; margin-left: 4px; color: #8b949e; }
 th .sort-arrow.active { color: #0969da; }
 th .sort-order { font-size: 9px; color: #0969da; margin-left: 1px; vertical-align: super; }
-td:nth-child(6) { white-space: nowrap; min-width: 100px; }
+td:nth-child(4) { white-space: nowrap; min-width: 160px; }
+td:nth-child(7) { white-space: nowrap; min-width: 100px; }
 td { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid #eaeef2; }
 tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: #f6f8fa; }
@@ -157,6 +168,13 @@ tr.hidden { display: none; }
             </select>
         </div>
         <div>
+            <label for="leafTeamFilter">Leaf Team:</label>
+            <select id="leafTeamFilter">
+                <option value="">All</option>
+                ${leafTeamOptions}
+            </select>
+        </div>
+        <div>
             <label for="statusFilter">Status:</label>
             <select id="statusFilter">
                 <option value="">All</option>
@@ -179,12 +197,13 @@ tr.hidden { display: none; }
                 <th data-col="0">Username <span class="sort-arrow"></span></th>
                 <th data-col="1">Organization <span class="sort-arrow"></span></th>
                 <th data-col="2">Team <span class="sort-arrow"></span></th>
-                <th data-col="3">Last PR <span class="sort-arrow"></span></th>
-                <th data-col="4">Commit <span class="sort-arrow"></span></th>
-                <th data-col="5">Date <span class="sort-arrow"></span></th>
-                <th data-col="6">Signed? <span class="sort-arrow"></span></th>
-                <th data-col="7">Reason <span class="sort-arrow"></span></th>
-                <th data-col="8">Error <span class="sort-arrow"></span></th>
+                <th data-col="3">Leaf Team <span class="sort-arrow"></span></th>
+                <th data-col="4">Last PR <span class="sort-arrow"></span></th>
+                <th data-col="5">Commit <span class="sort-arrow"></span></th>
+                <th data-col="6">Date <span class="sort-arrow"></span></th>
+                <th data-col="7">Signed? <span class="sort-arrow"></span></th>
+                <th data-col="8">Reason <span class="sort-arrow"></span></th>
+                <th data-col="9">Error <span class="sort-arrow"></span></th>
             </tr>
         </thead>
         <tbody id="resultsBody">
@@ -197,6 +216,7 @@ tr.hidden { display: none; }
 (function() {
     var orgFilter = document.getElementById('orgFilter');
     var teamFilter = document.getElementById('teamFilter');
+    var leafTeamFilter = document.getElementById('leafTeamFilter');
     var statusFilter = document.getElementById('statusFilter');
     var searchInput = document.getElementById('searchInput');
     var filterCount = document.getElementById('filterCount');
@@ -210,6 +230,7 @@ tr.hidden { display: none; }
         var rows = tbody.querySelectorAll('tr');
         var org = orgFilter.value;
         var team = teamFilter.value.toLowerCase();
+        var leafTeam = leafTeamFilter.value.toLowerCase();
         var status = statusFilter.value;
         var search = searchInput.value.toLowerCase().trim();
         var visible = 0;
@@ -218,10 +239,11 @@ tr.hidden { display: none; }
             var row = rows[i];
             var matchOrg = !org || row.getAttribute('data-org') === org;
             var matchTeam = !team || row.getAttribute('data-teams').indexOf(team) !== -1;
+            var matchLeafTeam = !leafTeam || row.getAttribute('data-leafteam') === leafTeam;
             var matchStatus = !status || row.getAttribute('data-signed') === status;
             var matchSearch = !search || row.getAttribute('data-username').indexOf(search) !== -1;
 
-            if (matchOrg && matchTeam && matchStatus && matchSearch) {
+            if (matchOrg && matchTeam && matchLeafTeam && matchStatus && matchSearch) {
                 row.classList.remove('hidden');
                 visible++;
             } else {
@@ -322,6 +344,7 @@ tr.hidden { display: none; }
 
     orgFilter.addEventListener('change', applyFilters);
     teamFilter.addEventListener('change', applyFilters);
+    leafTeamFilter.addEventListener('change', applyFilters);
     statusFilter.addEventListener('change', applyFilters);
     searchInput.addEventListener('input', applyFilters);
     applyFilters();

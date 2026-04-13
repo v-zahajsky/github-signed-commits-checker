@@ -21,8 +21,9 @@ Actor.main(async () => {
         throw new Error('Invalid GitHub token. Please provide a valid Personal Access Token.');
     }
 
-    // Collect unique usernames, map user→teams, and gather all orgs
+    // Collect unique usernames, map user→teams + leaf team, and gather all orgs
     const userTeams = new Map<string, Set<string>>();
+    const userLeafTeam = new Map<string, string>();
     const allOrgs = new Set<string>(organizations);
 
     // Collect members from teams
@@ -44,8 +45,10 @@ Actor.main(async () => {
 
         log.info(`Found ${members.length} members in team "${org}/${teamSlug}".`);
         for (const m of members) {
-            if (!userTeams.has(m)) userTeams.set(m, new Set());
-            userTeams.get(m)!.add(teamSlug);
+            if (!userTeams.has(m.login)) userTeams.set(m.login, new Set());
+            userTeams.get(m.login)!.add(teamSlug);
+            // Keep the deepest (leaf) team — later teams overwrite if deeper
+            userLeafTeam.set(m.login, m.leafTeam);
         }
     }
 
@@ -84,6 +87,7 @@ Actor.main(async () => {
         log.info(`  Checking ${username}...`);
         const result = await processUser(octokit, username, orgsArray);
         result.team = teamSet.size > 0 ? [...teamSet].join(', ') : null;
+        result.leafTeam = userLeafTeam.get(username) || null;
         allResults.push(result);
         await Actor.pushData(result);
 

@@ -11,6 +11,7 @@ export interface CommitSigningResult {
     username: string;
     organization: string;
     team: string | null;
+    leafTeam: string | null;
     lastPrTitle: string | null;
     lastPrUrl: string | null;
     lastCommitSha: string | null;
