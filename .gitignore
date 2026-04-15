@@ -5,3 +5,4 @@ apify_storage/
 .venv/
 *.log
 .DS_Store
+.claude

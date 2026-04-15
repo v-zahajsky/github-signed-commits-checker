@@ -6,7 +6,10 @@ import {
     processUser,
 } from './github';
 
-const TOKEN = process.env.GITHUB_TOKEN || 'REDACTED';
+const TOKEN = process.env.GITHUB_TOKEN;
+if (!TOKEN) {
+    throw new Error('GITHUB_TOKEN environment variable is required to run tests');
+}
 const ORGS = ['apify-projects', 'apify-store'];
 
 const octokit = createOctokitClient(TOKEN);
