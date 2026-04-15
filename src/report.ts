@@ -79,6 +79,7 @@ export function generateHtmlReport(results: CommitSigningResult[]): string {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GitHub Commit Signing Report</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2324292f'/><path d='M32 8C18.7 8 8 18.7 8 32c0 10.6 6.9 19.6 16.4 22.8 1.2.2 1.6-.5 1.6-1.1v-4.2c-6.7 1.5-8.1-2.8-8.1-2.8-1.1-2.8-2.7-3.5-2.7-3.5-2.2-1.5.2-1.5.2-1.5 2.4.2 3.7 2.5 3.7 2.5 2.1 3.7 5.6 2.6 7 2 .2-1.6.8-2.6 1.5-3.2-5.3-.6-10.9-2.7-10.9-11.9 0-2.6.9-4.8 2.5-6.4-.3-.6-1.1-3.1.2-6.4 0 0 2-.6 6.5 2.5 1.9-.5 3.9-.8 5.9-.8s4 .3 5.9.8c4.5-3.1 6.5-2.5 6.5-2.5 1.3 3.3.5 5.8.2 6.4 1.5 1.7 2.5 3.8 2.5 6.4 0 9.2-5.6 11.2-10.9 11.8.9.7 1.6 2.2 1.6 4.5v6.6c0 .6.4 1.4 1.6 1.1C49.1 51.6 56 42.6 56 32 56 18.7 45.3 8 32 8z' fill='white'/><path d='M44 40l-7-7m0 0l-5 5m5-5l5 5m-5-5l-7-7' stroke='%231a7f37' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/><circle cx='44' cy='22' r='9' fill='none' stroke='%231a7f37' stroke-width='3'/><path d='M40 22l2.5 2.5L47 19' stroke='%231a7f37' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f6f8fa; color: #24292f; padding: 20px; }

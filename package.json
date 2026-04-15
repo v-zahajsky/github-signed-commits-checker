@@ -6,17 +6,19 @@
     "scripts": {
         "start": "node dist/main.js",
         "build": "tsc",
-        "dev": "npx ts-node src/main.ts"
+        "dev": "npx ts-node src/main.ts",
+        "test": "vitest run"
     },
     "dependencies": {
-        "apify": "^3.2.0",
+        "@octokit/plugin-throttling": "^9.0.0",
         "@octokit/rest": "^21.0.0",
-        "@octokit/plugin-throttling": "^9.0.0"
+        "apify": "^3.2.0"
     },
     "devDependencies": {
         "@apify/tsconfig": "^0.1.0",
+        "@types/node": "^22.0.0",
         "typescript": "^5.5.0",
-        "@types/node": "^22.0.0"
+        "vitest": "^4.1.4"
     },
     "author": "",
     "license": "ISC"

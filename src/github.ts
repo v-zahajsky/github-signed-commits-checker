@@ -87,7 +87,7 @@ export async function fetchTeamMembers(
     }
 }
 
-interface SearchPrResult {
+interface PrInfo {
     title: string;
     prUrl: string;
     prNumber: number;
@@ -95,36 +95,38 @@ interface SearchPrResult {
     repo: string;
 }
 
-export async function fetchLatestPrForUser(
+export async function fetchRecentPrsForUser(
     octokit: Octokit,
     username: string,
     orgs: string[],
-): Promise<SearchPrResult | null> {
+): Promise<PrInfo[]> {
     try {
         const orgFilter = orgs.map((o) => `org:${o}`).join(' ');
-        const query = `author:${username} ${orgFilter} is:pr sort:updated-desc`;
+        const query = `author:${username} ${orgFilter} is:pr`;
         const { data } = await octokit.rest.search.issuesAndPullRequests({
             q: query,
-            per_page: 1,
+            sort: 'updated',
+            order: 'desc',
+            per_page: 5,
         });
 
         if (data.total_count === 0 || data.items.length === 0) {
-            return null;
+            return [];
         }
 
-        const item = data.items[0];
-        const { owner, repo } = parseRepoFromUrl(item.repository_url);
-
-        return {
-            title: item.title,
-            prUrl: item.html_url,
-            prNumber: item.number,
-            owner,
-            repo,
-        };
+        return data.items.map((item) => {
+            const { owner, repo } = parseRepoFromUrl(item.repository_url);
+            return {
+                title: item.title,
+                prUrl: item.html_url,
+                prNumber: item.number,
+                owner,
+                repo,
+            };
+        });
     } catch (error: any) {
-        log.warning(`Search failed for user "${username}": ${error.message}`);
-        return null;
+        log.warning(`PR search failed for user "${username}": ${error.message}`);
+        return [];
     }
 }
 
@@ -137,11 +139,12 @@ interface CommitInfo {
     verificationReason: string;
 }
 
-export async function fetchLastCommitOnPr(
+export async function fetchUserCommitOnPr(
     octokit: Octokit,
     owner: string,
     repo: string,
     prNumber: number,
+    username: string,
 ): Promise<CommitInfo | null> {
     try {
         const commits = await octokit.paginate(octokit.rest.pulls.listCommits, {
@@ -153,13 +156,28 @@ export async function fetchLastCommitOnPr(
 
         if (commits.length === 0) return null;
 
-        const last = commits[commits.length - 1] as any;
-        const verification = last.commit?.verification;
+        // Find the last commit authored by the user
+        const userCommits = commits.filter((c: any) =>
+            c.author?.login?.toLowerCase() === username.toLowerCase(),
+        );
+
+        // Fallback: if no login match (git config not linked to GitHub), use all commits
+        const pool = userCommits.length > 0 ? userCommits : commits;
+        const target = pool[pool.length - 1] as any;
+
+        // Fetch full commit to get reliable verification data
+        const { data: fullCommit } = await octokit.rest.repos.getCommit({
+            owner,
+            repo,
+            ref: (target as any).sha,
+        });
+
+        const verification = fullCommit.commit?.verification;
 
         return {
-            sha: last.sha,
-            url: `https://github.com/${owner}/${repo}/commit/${last.sha}`,
-            date: last.commit?.author?.date ?? null,
+            sha: fullCommit.sha,
+            url: `https://github.com/${owner}/${repo}/commit/${fullCommit.sha}`,
+            date: fullCommit.commit?.author?.date ?? null,
             verified: verification?.verified ?? false,
             verificationStatus: verification?.verified ? 'verified' : 'unsigned',
             verificationReason: verification?.reason ?? 'unknown',
@@ -176,9 +194,9 @@ export async function processUser(
     orgs: string[],
 ): Promise<CommitSigningResult> {
     try {
-        const pr = await fetchLatestPrForUser(octokit, username, orgs);
+        const prs = await fetchRecentPrsForUser(octokit, username, orgs);
 
-        if (!pr) {
+        if (prs.length === 0) {
             return {
                 username,
                 organization: orgs.join(', '),
@@ -195,37 +213,48 @@ export async function processUser(
             };
         }
 
-        const commit = await fetchLastCommitOnPr(octokit, pr.owner, pr.repo, pr.prNumber);
+        // Check recent PRs and pick the one with the newest commit by this user
+        let bestPr: PrInfo | null = null;
+        let bestCommit: CommitInfo | null = null;
 
-        if (!commit) {
+        for (const pr of prs) {
+            const commit = await fetchUserCommitOnPr(octokit, pr.owner, pr.repo, pr.prNumber, username);
+            if (!commit || !commit.date) continue;
+            if (!bestCommit || !bestCommit.date || commit.date > bestCommit.date) {
+                bestPr = pr;
+                bestCommit = commit;
+            }
+        }
+
+        if (!bestPr || !bestCommit) {
             return {
                 username,
-                organization: pr.owner,
+                organization: prs[0].owner,
                 team: null, leafTeam: null,
-                lastPrTitle: pr.title,
-                lastPrUrl: pr.prUrl,
+                lastPrTitle: prs[0].title,
+                lastPrUrl: prs[0].prUrl,
                 lastCommitSha: null,
                 lastCommitUrl: null,
                 commitDate: null,
                 isSigned: null,
                 verificationStatus: null,
                 verificationReason: null,
-                error: 'No commits found on the PR',
+                error: 'No commits by this user found on recent PRs',
             };
         }
 
         return {
             username,
-            organization: pr.owner,
+            organization: bestPr.owner,
             team: null, leafTeam: null,
-            lastPrTitle: pr.title,
-            lastPrUrl: pr.prUrl,
-            lastCommitSha: commit.sha,
-            lastCommitUrl: commit.url,
-            commitDate: commit.date,
-            isSigned: commit.verified,
-            verificationStatus: commit.verificationStatus,
-            verificationReason: commit.verificationReason,
+            lastPrTitle: bestPr.title,
+            lastPrUrl: bestPr.prUrl,
+            lastCommitSha: bestCommit.sha,
+            lastCommitUrl: bestCommit.url,
+            commitDate: bestCommit.date,
+            isSigned: bestCommit.verified,
+            verificationStatus: bestCommit.verificationStatus,
+            verificationReason: bestCommit.verificationReason,
         };
     } catch (error: any) {
         log.error(`Error processing user "${username}": ${error.message}`);
